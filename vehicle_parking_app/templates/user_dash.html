@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <title>User Dashboard</title>
+    <link rel="stylesheet" href="/static/style.css">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.0.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+</head>
+<body>
+    <nav class="navbar navbar-expand-lg navbar-light bg-light">
+        <div class="container-fluid">
+            <a class="navbar-brand" href="#">Welcome {{ user.username }}</a>
+            <a class="btn btn-outline-danger" href="/logout">Log out</a>
+        </div>
+    </nav>
+    <div class="container mt-4">
+        {% set active_res = None %}
+        {% for res in reservations %}
+            {% if not res.leaving_timestamp and not active_res %}
+                {% set active_res = res %}
+            {% endif %}
+        {% endfor %}
+        {% if active_res %}
+        <div class="alert alert-success">
+            <h5>Current Booking</h5>
+            <p>Lot: <b>{{ active_res.spot.lot.prime_location_name }}</b> | Spot ID: <b>{{ active_res.spot.id }}</b> | Booked At: <b>{{ active_res.parking_timestamp }}</b></p>
+            <form method="POST" action="/user/release/{{ active_res.id }}">
+                <button class="btn btn-danger" type="submit">Release Spot</button>
+            </form>
+        </div>
+        {% endif %}
+        <h3>My Reservations</h3>
+        <table class="table table-bordered">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Lot</th>
+                    <th>Spot</th>
+                    <th>Parked At</th>
+                    <th>Left At</th>
+                    <th>Cost</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for res in reservations %}
+                <tr>
+                    <td>{{ res.id }}</td>
+                    <td>{{ res.spot.lot.prime_location_name }}</td>
+                    <td>{{ res.spot.id }}</td>
+                    <td>{{ res.parking_timestamp }}</td>
+                    <td>{{ res.leaving_timestamp or 'Active' }}</td>
+                    <td>{{ res.parking_cost }}</td>
+                    <td>
+                        {% if not res.leaving_timestamp %}
+                        <form method="POST" action="/user/release/{{ res.id }}">
+                            <button class="btn btn-success btn-sm" type="submit">Release</button>
+                        </form>
+                        {% else %}
+                        <span style="color: red; font-weight: bold;">Released</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        <h4 class="mt-4">Available Parking Lots</h4>
+        <div class="card mb-3">
+            <div class="card-body">
+                <form method="GET" action="{{ url_for('user_dashboard') }}" class="row g-3">
+                    <div class="col-md-4">
+                        <input type="text" class="form-control" name="location" placeholder="Search by location name" value="{{ search_location }}">
+                    </div>
+                    <div class="col-md-4">
+                        <input type="text" class="form-control" name="pincode" placeholder="Search by PIN code" value="{{ search_pincode }}">
+                    </div>
+                    <div class="col-md-4">
+                        <button type="submit" class="btn btn-primary">Search</button>
+                        <a href="{{ url_for('user_dashboard') }}" class="btn btn-secondary">Clear</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+        <table class="table table-bordered">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Name</th>
+                    <th>Location</th>
+                    <th>Price</th>
+                    <th>Available Spots</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for lot in lots %}
+                <tr>
+                    <td>{{ lot.id }}</td>
+                    <td>{{ lot.prime_location_name }}</td>
+                    <td>{{ lot.address }}</td>
+                    <td>{{ lot.price }}</td>
+                    <td>{{ lot.spots|selectattr('status', 'equalto', 'A')|list|length }}</td>
+                    <td>
+                        {% if lot.spots|selectattr('status', 'equalto', 'A')|list|length > 0 and not active_res %}
+                        <form method="POST" action="/user/book/{{ lot.id }}">
+                            <button class="btn btn-primary btn-sm" type="submit">Book</button>
+                        </form>
+                        {% elif active_res %}Already Booked{% else %}Full{% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        <h4 class="mt-4">Daily Parking Bookings History</h4>
+        <div class="card mb-4">
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-bordered table-hover">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Date</th>
+                                <th>Number of Bookings</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for date in histogram_dates %}
+                            {% set count = histogram_counts[loop.index0] %}
+                            <tr>
+                                <td>{{ date }}</td>
+                                <td>
+                                    <div class="progress">
+                                        <div class="progress-bar bg-primary" role="progressbar" 
+                                             style="width: {{ (count / histogram_counts|max * 100) if histogram_counts|max > 0 else 0 }}%">
+                                            {{ count }}
+                                        </div>
+                                    </div>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

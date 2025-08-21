@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>User Dashboard</title>
+  <link rel="stylesheet" href="../static/style2.css"/>
+</head>
+<body>
+
+  <div class="container">
+    <header class="header">
+      <span class="welcome-text">Welcome to User </span>
+      <nav class="nav-links">
+        <a href="#">Home</a> |
+        <a href="#">Summary</a> |
+        <a href="#">Logout</a>
+      </nav>
+      <a class="edit-profile" href="#"> Edit Profile</a>
+      <h1 class="dashboard-title"> User Dashboard</h1>
+    </header>
+
+    <section class="recent-parking">
+      <h2 class="section-title">Recent parking history</h2>
+      <div class="table-wrapper">
+        <table>
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Location</th>
+              <th>Vehicle No</th>
+              <th>Timestamp</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>120</td>
+              <td>xxxxx</td>
+              <td>TN318888</td>
+              <td>xx-xx-xx</td>
+              <td><button class="btn release">Release</button></td>
+            </tr>
+            <tr>
+              <td>142</td>
+              <td>xxxxx</td>
+              <td>AP310921</td>
+              <td>xx-xx-xx</td>
+              <td><button class="btn parked">Parked Out</button></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="search-section">
+      <p class="search-text">Search parking @location/pin code:</p>
+      <input type="text" placeholder="Dadar Road" class="search-input"/>
+    </section>
+
+    <section class="parking-lots">
+      <h2 class="section-title">Parking Lots @ Dadar Road</h2>
+      <div class="table-wrapper">
+        <table>
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Address</th>
+              <th>Availability</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>132</td>
+              <td>K. Gadgil Marg, xxxxx</td>
+              <td>6</td>
+              <td><button class="btn book">Book</button></td>
+            </tr>
+            <tr>
+              <td>136</td>
+              <td>Wadala, xxxxx, xxxx</td>
+              <td>10</td>
+              <td><button class="btn book">Book</button></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+</body>
+</html>

@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <title>Admin Dashboard</title>
+    <link rel="stylesheet" href="/static/style.css">
+    <link rel="stylesheet" href="/static/admin.css">
+    <link rel="stylesheet" href="/static/dashboard.css">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.0.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+</head>
+<body>
+    <nav class="navbar navbar-expand-lg navbar-light bg-light">
+        <div class="container-fluid">
+            <a class="navbar-brand" href="#">Welcome Admin</a>
+            <a class="btn btn-outline-danger" href="/logout">Log out</a>
+        </div>
+    </nav>
+    {% set total_available = namespace(value=0) %}
+    {% set total_occupied = namespace(value=0) %}
+    {% for lot in lots %}
+        {% for spot in lot.spots %}
+            {% if spot.status == 'A' %}
+                {% set total_available.value = total_available.value + 1 %}
+            {% else %}
+                {% set total_occupied.value = total_occupied.value + 1 %}
+            {% endif %}
+        {% endfor %}
+    {% endfor %}
+
+    <div class="container mt-4">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="alert alert-{{ category if category != 'error' else 'danger' }} alert-dismissible fade show" role="alert">
+                        {{ message }}
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                    </div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+        
+        <div class="dashboard-stats">
+            <div class="stat-card">
+                <h5>Total Parking Lots</h5>
+                <div class="stat-value">{{ lots|length }}</div>
+            </div>
+            <div class="stat-card">
+                <h5>Total Parking Spots</h5>
+                <div class="stat-value">{{ total_available.value + total_occupied.value }}</div>
+                <div class="stat-change">
+                    <span class="status-badge available me-2">{{ total_available.value }} Available</span>
+                    <span class="status-badge occupied">{{ total_occupied.value }} Occupied</span>
+                </div>
+            </div>
+            <div class="stat-card">
+                <h5>Registered Users</h5>
+                <div class="stat-value">{{ users|length }}</div>
+            </div>
+            <div class="stat-card">
+                <h5>Occupancy Rate</h5>
+                <div class="stat-value">
+                    {% if total_available.value + total_occupied.value > 0 %}
+                        {{ "%.1f"|format(total_occupied.value / (total_available.value + total_occupied.value) * 100) }}%
+                    {% else %}
+                        0%
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <div class="mb-4">
+            <h4 class="mb-3">Parking Lot Usage Summary</h4>
+            <table class="table table-bordered">
+                <thead class="table-light">
+                    <tr>
+                        <th>Parking Lot</th>
+                        <th>Total Spots</th>
+                        <th>Usage</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for lot in lots %}
+                    <tr>
+                        <td>{{ lot.prime_location_name }}</td>
+                        <td>{{ lot.spots|length }}</td>
+                        <td>
+                            <div class="progress">
+                                {% set occupied = lot.spots|selectattr('status', 'equalto', 'O')|list|length %}
+                                {% set total = lot.spots|length %}
+                                {% set percentage = (occupied / total * 100) if total > 0 else 0 %}
+                                <div class="progress-bar bg-primary" role="progressbar" style="width: {{ percentage }}%">
+                                    {{ occupied }}/{{ total }} ({{ percentage|round|int }}%)
+                                </div>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h3>Parking Lots Overview</h3>
+            <a class="btn btn-primary" href="/admin/create_lot">
+                <i class="material-icons" style="font-size: 1rem; vertical-align: -0.2rem;">add</i>
+                Create New Lot
+            </a>
+        </div>
+        <a class="btn btn-primary mb-2" href="/admin/create_lot">Create New Lot</a>
+        {% for lot in lots %}
+        <div class="lot-details mb-4">
+            <div class="d-flex justify-content-between align-items-start">
+                <div>
+                    <h5 class="mb-2">{{ lot.prime_location_name }}</h5>
+                    <p class="text-muted mb-2">
+                        <i class="material-icons" style="font-size: 1rem; vertical-align: -0.2rem;">location_on</i>
+                        {{ lot.address }} (PIN: {{ lot.pin_code }})
+                    </p>
+                    <p class="mb-2">
+                        <span class="badge bg-info">₹{{ lot.price }}/hour</span>
+                        {% set available_spots = lot.spots|selectattr('status', 'equalto', 'A')|list|length %}
+                        {% set occupied_spots = lot.spots|selectattr('status', 'equalto', 'O')|list|length %}
+                        <span class="status-badge available ms-2">{{ available_spots }} Available</span>
+                        <span class="status-badge occupied ms-2">{{ occupied_spots }} Occupied</span>
+                    </p>
+                </div>
+                <div>
+                    <a href="/admin/edit_lot/{{ lot.id }}" class="btn btn-warning btn-modern me-2">
+                        <i class="material-icons" style="font-size: 1rem; vertical-align: -0.2rem;">edit</i>
+                        Edit
+                    </a>
+                    <form action="{{ url_for('admin_delete_lot', lot_id=lot.id) }}" method="GET" style="display: inline-block;">
+                        <button type="submit" class="btn btn-danger btn-modern">
+                            <i class="material-icons" style="font-size: 1rem; vertical-align: -0.2rem;">delete</i>
+                            Delete
+                        </button>
+                    </form>
+                </div>
+            </div>
+            
+            <div class="spot-grid">
+                {% for spot in lot.spots %}
+                <div class="spot-item {{ 'available' if spot.status == 'A' else 'occupied' }}">
+                    <small class="d-block text-muted">Spot</small>
+                    <strong>#{{ spot.id }}</strong>
+                    {% if spot.status == 'O' %}
+                        {% set active_res = spot.reservations|selectattr('leaving_timestamp', 'none')|first %}
+                        {% if active_res %}
+                            <small class="d-block mt-1">
+                                User: {{ active_res.user.username }}<br>
+                                Since: {{ active_res.parking_timestamp.strftime('%H:%M') }}
+                            </small>
+                        {% endif %}
+                    {% endif %}
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        {% endfor %}
+        <div class="users-section">
+            <h4>
+                <i class="material-icons">people</i>
+                Registered Users
+                <span class="badge bg-primary ms-2">{{ users|length }} Total</span>
+            </h4>
+            <table class="users-table">
+                <thead>
+                    <tr>
+                        <th>User ID</th>
+                        <th>Username</th>
+                        <th>Status</th>
+                        <th>Bookings</th>
+                        <th>Last Active</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for user in users %}
+                    <tr>
+                        <td><span class="user-id">#{{ user.id }}</span></td>
+                        <td>
+                            <div class="user-name">
+                                <i class="material-icons">account_circle</i>
+                                {{ user.username }}
+                            </div>
+                        </td>
+                        <td>
+                            {% set has_active = false %}
+                            {% for res in user.reservations %}
+                                {% if not res.leaving_timestamp %}
+                                    {% set has_active = true %}
+                                {% endif %}
+                            {% endfor %}
+                            <span class="user-status {{ 'active' if has_active else 'inactive' }}">
+                                {{ 'Currently Parked' if has_active else 'Not Parked' }}
+                            </span>
+                        </td>
+                        <td>
+                            <strong class="text-primary">{{ user.reservations|length }}</strong> bookings
+                        </td>
+                        <td>
+                            {% set latest_booking = user.reservations|sort(attribute='parking_timestamp')|last %}
+                            {% if latest_booking %}
+                                {{ latest_booking.parking_timestamp.strftime('%Y-%m-%d %H:%M') }}
+                            {% else %}
+                                No bookings yet
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        <!-- Parking Lot Usage Summary -->
+        <div class="row mt-4">
+            <div class="col-12">
+                <div class="card">
+                    <div class="card-header">
+                        <h4 class="mb-0">Parking Lot Usage Summary</h4>
+                    </div>
+                    <div class="card-body">
+                        <div class="table-responsive">
+                            <table class="table">
+                                <thead>
+                                    <tr>
+                                        <th>Parking Lot</th>
+                                        <th>Total Spots</th>
+                                        <th>Available</th>
+                                        <th>Occupied</th>
+                                        <th>Usage</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for lot in lots %}
+                                    {% set available = lot.spots|selectattr('status', 'equalto', 'A')|list|length %}
+                                    {% set occupied = lot.spots|selectattr('status', 'equalto', 'O')|list|length %}
+                                    {% set total = lot.spots|length %}
+                                    {% set usage_percent = (occupied / total * 100) if total > 0 else 0 %}
+                                    <tr>
+                                        <td>{{ lot.prime_location_name }}</td>
+                                        <td>{{ total }}</td>
+                                        <td>{{ available }}</td>
+                                        <td>{{ occupied }}</td>
+                                        <td style="width: 30%">
+                                            <div class="progress">
+                                                <div class="progress-bar" role="progressbar" 
+                                                     style="width: {{ usage_percent }}%;" 
+                                                     aria-valuenow="{{ usage_percent }}" 
+                                                     aria-valuemin="0" 
+                                                     aria-valuemax="100">
+                                                    {{ usage_percent|round|int }}%
+                                                </div>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Parking Spot Status -->
+        <div class="row mt-4 mb-4">
+            <div class="col-12">
+                <div class="card">
+                    <div class="card-header">
+                        <h4 class="mb-0">Overall Parking Spot Status</h4>
+                    </div>
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="status-card available">
+                                    <h5>Available Spots</h5>
+                                    <div class="status-value">{{ total_available.value }}</div>
+                                    <div class="status-percent">
+                                        {% set total_spots = total_available.value + total_occupied.value %}
+                                        {% if total_spots > 0 %}
+                                            {{ ((total_available.value / total_spots) * 100)|round|int }}%
+                                        {% else %}
+                                            0%
+                                        {% endif %}
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="status-card occupied">
+                                    <h5>Occupied Spots</h5>
+                                    <div class="status-value">{{ total_occupied.value }}</div>
+                                    <div class="status-percent">
+                                        {% set total_spots = total_available.value + total_occupied.value %}
+                                        {% if total_spots > 0 %}
+                                            {{ ((total_occupied.value / total_spots) * 100)|round|int }}%
+                                        {% else %}
+                                            0%
+                                        {% endif %}
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="progress mt-4">
+                            {% set total_spots = total_available.value + total_occupied.value %}
+                            {% set occupied_percent = (total_occupied.value / total_spots * 100) if total_spots > 0 else 0 %}
+                            <div class="progress-bar bg-success" role="progressbar" 
+                                 style="width: {{ 100 - occupied_percent }}%" 
+                                 aria-valuenow="{{ 100 - occupied_percent }}" 
+                                 aria-valuemin="0" 
+                                 aria-valuemax="100">
+                                Available ({{ total_available.value }})
+                            </div>
+                            <div class="progress-bar bg-danger" role="progressbar" 
+                                 style="width: {{ occupied_percent }}%" 
+                                 aria-valuenow="{{ occupied_percent }}" 
+                                 aria-valuemin="0" 
+                                 aria-valuemax="100">
+                                Occupied ({{ total_occupied.value }})
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</body>
+</html>
+
+
